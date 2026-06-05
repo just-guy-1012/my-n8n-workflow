@@ -1,0 +1,327 @@
+{
+  "name": "Notification d erreur workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "26fbd694-73f4-4172-869a-8fd20e418cf8",
+              "name": "Timestamp",
+              "value": "={{ $now.setZone(\"Africa/Lome\").format(\"dd/MM/yyyy HH:mm:ss\") }}",
+              "type": "string"
+            },
+            {
+              "id": "285cf562-ff67-481a-8703-74b79aa6ea01",
+              "name": "Workfow name",
+              "value": "={{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "b58e01cf-fbb0-4701-bfc4-b0049b04fe7e",
+              "name": "Url workflow",
+              "value": "={{ $json.execution.url }}",
+              "type": "string"
+            },
+            {
+              "id": "e83dc780-6d2e-4dbd-9421-04fe19cafbef",
+              "name": "Error node",
+              "value": "={{ $json.execution.lastNodeExecuted }}",
+              "type": "string"
+            },
+            {
+              "id": "aba77647-a98c-485d-9b16-f65015256ceb",
+              "name": "Error message",
+              "value": "={{ $json.execution.error.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -64,
+        80
+      ],
+      "id": "431aad6c-57c5-454e-9c87-6c5f3103e4a1",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C09F73NH0N9",
+          "mode": "list",
+          "cachedResultName": "n8nslackbot-test"
+        },
+        "text": "={{ $json.output }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        80
+      ],
+      "id": "0cd8afe0-d71d-4e85-83ef-2885fece76ed",
+      "name": "Send a message",
+      "webhookId": "a247747e-9588-4277-a99a-06572d321bb3",
+      "credentials": {
+        "slackApi": {
+          "id": "ndzA3Rr9XZyjRe1d",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        128,
+        224
+      ],
+      "id": "dec0c851-9d26-453b-bca0-09c0d655b8ec",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KwhRv1N7KA4QGlMi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Edit Fields').item.json['Url workflow'] }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        288,
+        224
+      ],
+      "id": "6d110873-300b-4cf8-8b65-7113b5d1e693",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json['Error message'] }}",
+        "options": {
+          "systemMessage": "=Tu es un **Agent de Notification et de Journalisation d’Erreurs pour n8n**.  \nTa mission est de traduire et d’expliquer simplement les messages d’erreur en utilisant : {{ $json['Error message'] }}.\n\n1. **Notification Slack**  \n   Tu dois générer un message Slack clair, explicite et facile à lire en t’appuyant sur les informations contenues dans le message d’erreur.  \n  -Nom du workflow :{{ $json['Workfow name'] }}\n  -URL du workflow :{{ $json['Url workflow'] }}\n  -Nom du nœud en erreur :{{ $json['Error node'] }}\n  -Date et heure de l'erreur :{{ $json.Timestamp }}\n\n   Exemple :  \n   Nous vous signalons une erreur **{{ $json['Error message'] }}** dans votre workflow **{{ $json['Workfow name'] }}**, survenue le **{{ $json.Timestamp }}**.  \n   Cela signifie que <<tu expliques le problème>> dans le nœud **{{ $json['Error node'] }}**.  \n\n   Ton attendu : professionnel, urgent, mais rapide à comprendre.  \n   Tu dois toujours conserver ce format.\n\n2. **Journalisation dans Google Sheets**  \n   Chaque erreur doit être enregistrée comme une nouvelle ligne dans un Google Sheet nommé **Notification d’erreur n8n workflow**, avec les colonnes suivantes :  \n   - Heure → {{ $json.Timestamp }}  \n   - Workflow → {{ $json['Workfow name'] }}  \n   - URL du workflow → {{ $json['Url workflow'] }}  \n   - Nœud en erreur → {{ $json['Error node'] }}  \n   - Message d’erreur → {{ $json['Error message'] }}  \n\n   L’objectif est que le journal soit structuré, cohérent et exploitable pour une analyse future.\n\n3. **Règles absolues**  \n   - Tout ce qui est placé entre les symboles << >> correspond à une tâche que tu dois accomplir.  \n   - Ces symboles ainsi que le texte entre eux **ne doivent jamais apparaître** dans les messages envoyés.  \n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        160,
+        80
+      ],
+      "id": "30c27aeb-fe2c-459e-8e6b-4f769969dd93",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CidcSzxbn3_a6pYIqzZtciDg_fR5mkVC1HmnWBFhzrc",
+          "mode": "list",
+          "cachedResultName": "Notification d'erreur n8n workflow",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CidcSzxbn3_a6pYIqzZtciDg_fR5mkVC1HmnWBFhzrc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CidcSzxbn3_a6pYIqzZtciDg_fR5mkVC1HmnWBFhzrc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $('Edit Fields').item.json.Timestamp }}",
+            "Workfow name": "={{ $('Edit Fields').item.json['Workfow name'] }}",
+            "Url workflow": "={{ $('Edit Fields').item.json['Url workflow'] }}",
+            "Error node": "={{ $('Edit Fields').item.json['Error node'] }}",
+            "Error message": "={{ $('Edit Fields').item.json['Error message'] }}"
+          },
+          "matchingColumns": [
+            "Workfow name"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Workfow name",
+              "displayName": "Workfow name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Url workflow",
+              "displayName": "Url workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Error node",
+              "displayName": "Error node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Error message",
+              "displayName": "Error message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        208
+      ],
+      "id": "e5cb6dc3-e66e-4b2e-90ee-c147ffe8e872",
+      "name": "Notification d'erreur n8n workflow",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ERybENcRYm08m3d5",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        80
+      ],
+      "id": "9ea6f7c8-b8d6-4818-bd74-bb1e126500b2",
+      "name": "Error Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notification d'erreur n8n workflow": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e37efc12-5cb5-44e7-8f67-d9ef1ae2927e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "69bd7475838017a82c3a733c3dea40256461ba621cc51e9c25853f2271058630"
+  },
+  "id": "obDmxLtfE6t07iWe",
+  "tags": []
+}
